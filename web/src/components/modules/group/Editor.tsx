@@ -425,9 +425,9 @@ export function GroupEditor({
                                 <SelectTrigger id="group-mode" className="w-full rounded-xl">
                                     <SelectValue />
                                 </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="manual">{t('form.manual')}</SelectItem>
-                                    <SelectItem value="failover">{t('form.failover')}</SelectItem>
+                                <SelectContent className="rounded-xl">
+                                    <SelectItem value="manual" className="rounded-xl">{t('form.manual')}</SelectItem>
+                                    <SelectItem value="failover" className="rounded-xl">{t('form.failover')}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </Field>
