@@ -384,6 +384,38 @@
             "cacheRead": "缓存读取",
             "cacheWrite": "缓存写入",
             "save": "保存"
+        },
+        "selection": {
+            "enter": "批量修改价格",
+            "selectAll": "全选当前结果",
+            "selected": "已选 {count} 个模型",
+            "visible": "当前显示 {count} 个",
+            "clear": "清除选择",
+            "exit": "退出批量选择"
+        },
+        "batch": {
+            "button": "批量改价",
+            "buttonWithCount": "批量改价 ({count})",
+            "title": "批量修改模型价格",
+            "description": "将同一组价格应用到已选的 {count} 个模型",
+            "selectedModels": "已选模型",
+            "referenceTitle": "引用价格",
+            "referenceHint": "搜索并选择已配置模型或官方参考价格，自动填入下方价格",
+            "searchPlaceholder": "搜索模型名称...",
+            "configured": "已配置",
+            "official": "官方",
+            "noReference": "未找到匹配的模型价格",
+            "priceSummary": "输入 {input} · 输出 {output} · 缓存 {cacheRead}/{cacheWrite}",
+            "input": "输入价格",
+            "output": "输出价格",
+            "cacheRead": "缓存读取",
+            "cacheWrite": "缓存写入",
+            "cancel": "取消",
+            "apply": "应用到 {count} 个模型",
+            "applying": "更新中...",
+            "submitDisabledHint": "请先选择参考价格或填写至少一项价格",
+            "updated": "已更新 {count} 个模型的价格",
+            "updateFailed": "批量更新失败"
         }
     },
     "log": {

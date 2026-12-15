@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"sort"
 	"strings"
 	"time"
 
@@ -139,6 +140,27 @@ func GetLastUpdateTime() time.Time {
 	llmPriceLock.RLock()
 	defer llmPriceLock.RUnlock()
 	return lastUpdateTime
+}
+
+// ListLLMPriceReferences 返回可供前端搜索引用的校准价格快照。
+func ListLLMPriceReferences() []model.LLMInfo {
+	llmPriceLock.RLock()
+	defer llmPriceLock.RUnlock()
+
+	references := make([]model.LLMInfo, 0, len(llmPrice))
+	for modelName, cost := range llmPrice {
+		if cost.Input+cost.Output+cost.CacheRead+cost.CacheWrite == 0 {
+			continue
+		}
+		references = append(references, model.LLMInfo{
+			Name:     modelName,
+			LLMPrice: cost,
+		})
+	}
+	sort.Slice(references, func(i, j int) bool {
+		return references[i].Name < references[j].Name
+	})
+	return references
 }
 
 // GetLLMPrice 根据已规范化的模型名返回 API 提供的校准价格。

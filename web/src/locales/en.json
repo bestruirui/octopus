@@ -384,6 +384,38 @@
             "cacheRead": "Cache Read",
             "cacheWrite": "Cache Write",
             "save": "Save"
+        },
+        "selection": {
+            "enter": "Batch edit prices",
+            "selectAll": "Select all visible models",
+            "selected": "{count} selected",
+            "visible": "{count} visible",
+            "clear": "Clear selection",
+            "exit": "Exit selection"
+        },
+        "batch": {
+            "button": "Batch edit",
+            "buttonWithCount": "Batch edit ({count})",
+            "title": "Batch edit model prices",
+            "description": "Apply the same pricing to the selected models",
+            "selectedModels": "Selected models",
+            "referenceTitle": "Reference price",
+            "referenceHint": "Search and select a configured or official model to fill the prices below",
+            "searchPlaceholder": "Search model name...",
+            "configured": "Configured",
+            "official": "Official",
+            "noReference": "No matching model prices",
+            "priceSummary": "Input {input} · Output {output} · Cache {cacheRead}/{cacheWrite}",
+            "input": "Input Price",
+            "output": "Output Price",
+            "cacheRead": "Cache Read",
+            "cacheWrite": "Cache Write",
+            "cancel": "Cancel",
+            "apply": "Apply to {count} selected",
+            "applying": "Updating...",
+            "submitDisabledHint": "Select a reference price or enter at least one price",
+            "updated": "Updated prices for {count} models",
+            "updateFailed": "Batch update failed"
         }
     },
     "log": {

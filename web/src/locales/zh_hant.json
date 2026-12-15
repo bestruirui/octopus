@@ -384,6 +384,38 @@
             "cacheRead": "快取讀取",
             "cacheWrite": "快取寫入",
             "save": "儲存"
+        },
+        "selection": {
+            "enter": "批次修改價格",
+            "selectAll": "全選目前結果",
+            "selected": "已選 {count} 個模型",
+            "visible": "目前顯示 {count} 個",
+            "clear": "清除選擇",
+            "exit": "退出批次選擇"
+        },
+        "batch": {
+            "button": "批次改價",
+            "buttonWithCount": "批次改價 ({count})",
+            "title": "批次修改模型價格",
+            "description": "將同一組價格套用到已選的 {count} 個模型",
+            "selectedModels": "已選模型",
+            "referenceTitle": "引用價格",
+            "referenceHint": "搜尋並選擇已設定模型或官方參考價格，自動填入下方價格",
+            "searchPlaceholder": "搜尋模型名稱...",
+            "configured": "已設定",
+            "official": "官方",
+            "noReference": "找不到符合的模型價格",
+            "priceSummary": "輸入 {input} · 輸出 {output} · 快取 {cacheRead}/{cacheWrite}",
+            "input": "輸入價格",
+            "output": "輸出價格",
+            "cacheRead": "快取讀取",
+            "cacheWrite": "快取寫入",
+            "cancel": "取消",
+            "apply": "套用到 {count} 個模型",
+            "applying": "更新中...",
+            "submitDisabledHint": "請先選擇參考價格或填寫至少一項價格",
+            "updated": "已更新 {count} 個模型的價格",
+            "updateFailed": "批次更新失敗"
         }
     },
     "log": {
