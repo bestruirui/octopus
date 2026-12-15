@@ -140,6 +140,16 @@ func LLMBatchSave(llmInfos []model.LLMInfo, ctx context.Context) error {
 	return nil
 }
 
+// LLMBatchUpdate 批量更新已经存在的模型价格并同步缓存。
+func LLMBatchUpdate(llmInfos []model.LLMInfo, ctx context.Context) error {
+	for _, llmInfo := range llmInfos {
+		if _, ok := llmModelCache.Get(llmInfo.Name); !ok {
+			return fmt.Errorf("model not found: %s", llmInfo.Name)
+		}
+	}
+	return LLMBatchSave(llmInfos, ctx)
+}
+
 // LLMGet 按价格表统一使用的小写模型名读取数据库价格缓存。
 func LLMGet(name string) (model.LLMPrice, error) {
 	price, ok := llmModelCache.Get(strings.ToLower(name))

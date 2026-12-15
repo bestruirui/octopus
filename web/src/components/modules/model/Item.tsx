@@ -6,6 +6,7 @@ import { useUpdateModel, useDeleteModel, type LLMInfo } from '@/api/model';
 import { getModelIcon } from '@/lib/model-icons';
 import { toast } from 'sonner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Checkbox } from '@/components/ui/checkbox';
 import { ModelDeleteOverlay, ModelEditOverlay } from './ItemOverlays';
 import { cn } from '@/lib/utils';
 import { createPortal } from 'react-dom';
@@ -13,12 +14,21 @@ import { createPortal } from 'react-dom';
 interface ModelItemProps {
     model: LLMInfo;
     layout?: 'grid' | 'list';
+    selectionMode?: boolean;
+    selected?: boolean;
+    onToggleSelect?: (name: string) => void;
 }
 
 // 缓存编辑弹层实测高度，首次打开即可正确判断是否需要向上弹出
 let cachedEditOverlayHeight = 0;
 
-export const ModelItem = memo(function ModelItem({ model, layout = 'grid' }: ModelItemProps) {
+export const ModelItem = memo(function ModelItem({
+    model,
+    layout = 'grid',
+    selectionMode = false,
+    selected = false,
+    onToggleSelect,
+}: ModelItemProps) {
     const t = useTranslations('model');
     const isListLayout = layout === 'list';
     const [isEditOpen, setIsEditOpen] = useState(false);
@@ -140,16 +150,35 @@ export const ModelItem = memo(function ModelItem({ model, layout = 'grid' }: Mod
         };
     }, [isEditOpen, updateOverlayRect, closeEdit]);
 
+    useEffect(() => {
+        if (!selectionMode) return;
+        closeEdit();
+        setConfirmDelete(false);
+    }, [selectionMode, closeEdit]);
+
     const shouldRenderEditPortal = isEditOpen || overlayRect !== null;
 
     return (
         <article
             ref={cardRef}
+            onClick={selectionMode ? () => onToggleSelect?.(model.name) : undefined}
             className={cn(
                 'group relative rounded-3xl border border-border bg-card flex items-center gap-3 p-4',
+                selectionMode && 'cursor-pointer transition-colors hover:bg-muted/30',
+                selected && 'border-primary/60 bg-primary/5 ring-1 ring-primary/20',
                 (isEditOpen || confirmDelete) && 'z-50'
             )}
         >
+            {selectionMode && (
+                <span className="shrink-0" onClick={(event) => event.stopPropagation()}>
+                    <Checkbox
+                        checked={selected}
+                        onCheckedChange={() => onToggleSelect?.(model.name)}
+                        aria-label={model.name}
+                    />
+                </span>
+            )}
+
             <Icon aria-hidden="true" className={iconClassName} width={52} height={52} />
 
             <div className="flex-1 min-w-0 flex flex-col justify-center gap-2">
@@ -195,37 +224,39 @@ export const ModelItem = memo(function ModelItem({ model, layout = 'grid' }: Mod
                 )}
             </div>
 
-            <div
-                className={cn(
-                    isListLayout
-                        ? 'shrink-0 flex items-center gap-2 self-center'
-                        : 'shrink-0 flex flex-col justify-between self-stretch',
-                    (isEditOpen || confirmDelete) && 'invisible pointer-events-none'
-                )}
-            >
-                <motion.button
-                    layoutId={editLayoutId}
-                    type="button"
-                    onClick={handleEditClick}
-                    disabled={isEditOpen || confirmDelete}
-                    className="h-9 w-9 flex items-center justify-center rounded-lg bg-muted/60 text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50"
+            {!selectionMode && (
+                <div
+                    className={cn(
+                        isListLayout
+                            ? 'shrink-0 flex items-center gap-2 self-center'
+                            : 'shrink-0 flex flex-col justify-between self-stretch',
+                        (isEditOpen || confirmDelete) && 'invisible pointer-events-none'
+                    )}
                 >
-                    <Pencil className="size-4" />
-                </motion.button>
+                    <motion.button
+                        layoutId={editLayoutId}
+                        type="button"
+                        onClick={handleEditClick}
+                        disabled={isEditOpen || confirmDelete}
+                        className="h-9 w-9 flex items-center justify-center rounded-lg bg-muted/60 text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50"
+                    >
+                        <Pencil className="size-4" />
+                    </motion.button>
 
-                <motion.button
-                    layoutId={deleteLayoutId}
-                    type="button"
-                    onClick={handleDeleteClick}
-                    disabled={isEditOpen || confirmDelete}
-                    className="h-9 w-9 flex items-center justify-center rounded-lg bg-destructive/10 text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground disabled:opacity-50"
-                >
-                    <Trash2 className="size-4" />
-                </motion.button>
-            </div>
+                    <motion.button
+                        layoutId={deleteLayoutId}
+                        type="button"
+                        onClick={handleDeleteClick}
+                        disabled={isEditOpen || confirmDelete}
+                        className="h-9 w-9 flex items-center justify-center rounded-lg bg-destructive/10 text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground disabled:opacity-50"
+                    >
+                        <Trash2 className="size-4" />
+                    </motion.button>
+                </div>
+            )}
 
             <AnimatePresence>
-                {confirmDelete && (
+                {!selectionMode && confirmDelete && (
                     <ModelDeleteOverlay
                         layoutId={deleteLayoutId}
                         isPending={deleteModel.isPending}
@@ -235,7 +266,7 @@ export const ModelItem = memo(function ModelItem({ model, layout = 'grid' }: Mod
                 )}
             </AnimatePresence>
 
-            {shouldRenderEditPortal && typeof document !== 'undefined'
+            {!selectionMode && shouldRenderEditPortal && typeof document !== 'undefined'
                 ? createPortal(
                     <AnimatePresence onExitComplete={() => setOverlayRect(null)}>
                         {isEditOpen && overlayRect && (

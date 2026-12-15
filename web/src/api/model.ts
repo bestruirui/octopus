@@ -20,6 +20,13 @@ export interface LLMInfo extends LLMPrice {
 }
 
 /**
+ * 批量更新 LLM 模型价格请求
+ */
+export interface BatchUpdateModelPriceRequest extends LLMPrice {
+    names: string[];
+}
+
+/**
  * 获取 LLM 模型列表 Hook
  * 
  * @example
@@ -58,6 +65,19 @@ export function useUpdateModel() {
     return useMutation({
         mutationFn: (data: LLMInfo) =>
             apiRequest<LLMInfo>('/api/v1/model/update', { method: 'POST', body: data }),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: modelListQueryOptions.queryKey }),
+    });
+}
+
+/**
+ * 批量更新 LLM 模型价格 Hook
+ */
+export function useBatchUpdateModels() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (data: BatchUpdateModelPriceRequest) =>
+            apiRequest<{ count: number }>('/api/v1/model/batch-update', { method: 'POST', body: data }),
         onSuccess: () => queryClient.invalidateQueries({ queryKey: modelListQueryOptions.queryKey }),
     });
 }
@@ -117,7 +137,10 @@ export function useUpdateModelPrice() {
 
     return useMutation({
         mutationFn: () => apiRequest<null>('/api/v1/model/update-price', { method: 'POST', body: {} }),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['models', 'last-update-time'] }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['models', 'last-update-time'] });
+            queryClient.invalidateQueries({ queryKey: ['models', 'price-reference'] });
+        },
     });
 }
 
@@ -148,5 +171,16 @@ export function useLastUpdateTime() {
         queryKey: ['models', 'last-update-time'],
         queryFn: () => apiRequest<string>('/api/v1/model/last-update-time'),
         refetchInterval: 30000,
+    });
+}
+
+/**
+ * 获取官方校准价格参考列表 Hook
+ */
+export function useOfficialModelPrices() {
+    return useQuery({
+        queryKey: ['models', 'price-reference'],
+        queryFn: () => apiRequest<LLMInfo[]>('/api/v1/model/price-reference'),
+        staleTime: 5 * 60 * 1000,
     });
 }

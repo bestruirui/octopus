@@ -31,6 +31,10 @@ func init() {
 				Handle(updateLLM),
 		).
 		AddRoute(
+			router.NewRoute("/batch-update", http.MethodPost).
+				Handle(batchUpdateLLM),
+		).
+		AddRoute(
 			router.NewRoute("/delete", http.MethodPost).
 				Handle(deleteLLM),
 		).
@@ -45,6 +49,10 @@ func init() {
 		AddRoute(
 			router.NewRoute("/last-update-time", http.MethodGet).
 				Handle(getLastUpdateTime),
+		).
+		AddRoute(
+			router.NewRoute("/price-reference", http.MethodGet).
+				Handle(listLLMPriceReference),
 		)
 	router.NewGroupRouter("/v1").
 		Use(middleware.APIKeyAuth()).
@@ -143,6 +151,45 @@ func updateLLM(c *gin.Context) {
 	resp.Success(c, model)
 }
 
+// batchUpdateLLM 校验并批量更新已选模型的统一价格。
+func batchUpdateLLM(c *gin.Context) {
+	var req struct {
+		Names []string `json:"names"`
+		model.LLMPrice
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		resp.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	if len(req.Names) == 0 || req.Input < 0 || req.Output < 0 || req.CacheRead < 0 || req.CacheWrite < 0 {
+		resp.Error(c, http.StatusBadRequest, resp.ErrInvalidParam)
+		return
+	}
+
+	seen := make(map[string]struct{}, len(req.Names))
+	llmInfos := make([]model.LLMInfo, 0, len(req.Names))
+	for _, rawName := range req.Names {
+		modelName := strings.ToLower(strings.TrimSpace(rawName))
+		if modelName == "" {
+			resp.Error(c, http.StatusBadRequest, resp.ErrInvalidParam)
+			return
+		}
+		if _, ok := seen[modelName]; ok {
+			continue
+		}
+		seen[modelName] = struct{}{}
+		llmInfos = append(llmInfos, model.LLMInfo{
+			Name:     modelName,
+			LLMPrice: req.LLMPrice,
+		})
+	}
+	if err := op.LLMBatchUpdate(llmInfos, c.Request.Context()); err != nil {
+		resp.Error(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	resp.Success(c, gin.H{"count": len(llmInfos)})
+}
+
 // deleteLLM 校验模型名并删除自定义模型价格。
 func deleteLLM(c *gin.Context) {
 	var req struct {
@@ -198,4 +245,9 @@ func rebuildLLMPrice(c *gin.Context) {
 func getLastUpdateTime(c *gin.Context) {
 	time := price.GetLastUpdateTime()
 	resp.Success(c, time)
+}
+
+// listLLMPriceReference 返回可供模型价格引用的官方校准价格列表。
+func listLLMPriceReference(c *gin.Context) {
+	resp.Success(c, price.ListLLMPriceReferences())
 }
