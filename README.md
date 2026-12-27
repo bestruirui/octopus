@@ -371,6 +371,25 @@ Edit `~/.codex/auth.json`
 }
 ```
 
+#### Automatic model discovery (Codex CLI 0.180.0+)
+
+`GET /v1/codex/models` returns a Codex-native model catalog (`{"models":[...]}`) built from the groups visible to the current API key. With `api_key_model_discovery = true` and `model_catalog_url`, Codex discovers Octopus models directly instead of falling back to its built-in `gpt-*` list. `/v1/models` still returns the standard OpenAI / Anthropic model list for other clients.
+
+Set your Octopus API key in `OCTOPUS_API_KEY`, then add to `~/.codex/config.toml`:
+
+```toml
+[features]
+api_key_model_discovery = true
+
+[model_providers.octopus]
+base_url = "http://127.0.0.1:8080/v1"
+model_catalog_url = "http://127.0.0.1:8080/v1/codex/models"
+env_key = "OCTOPUS_API_KEY"
+wire_api = "responses"
+```
+
+Authentication is the same as `/v1/models` (`Authorization: Bearer <key>` or `x-api-key`); unauthorized requests return `401`, and the catalog only contains groups authorized for that key. To prefer a specific group as the default model, append `?default_model=<group-name>` to `model_catalog_url` or set `codex_default_model` via `POST /api/v1/setting/set`; otherwise the first authorized group in lexicographic order is used.
+
 ---
 
 ## 🤝 Acknowledgments
