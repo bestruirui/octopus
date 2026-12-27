@@ -372,6 +372,25 @@ experimental_bearer_token = "sk-octopus-"
 }
 ```
 
+#### 自动发现模型（Codex CLI 0.180.0+）
+
+`GET /v1/codex/models` 返回 Codex 原生模型目录（`{"models":[...]}`），内容由当前 API Key 可见的分组动态生成。配合 `api_key_model_discovery = true` 与 `model_catalog_url` 使用，Codex 会直接发现 Octopus 的模型，不再回退到内置的 `gpt-*` 列表；`/v1/models` 仍为其他客户端提供标准 OpenAI / Anthropic 模型列表。
+
+在环境变量 `OCTOPUS_API_KEY` 中设置 Octopus API Key，并在 `~/.codex/config.toml` 中配置：
+
+```toml
+[features]
+api_key_model_discovery = true
+
+[model_providers.octopus]
+base_url = "http://127.0.0.1:8080/v1"
+model_catalog_url = "http://127.0.0.1:8080/v1/codex/models"
+env_key = "OCTOPUS_API_KEY"
+wire_api = "responses"
+```
+
+鉴权与 `/v1/models` 一致（`Authorization: Bearer <Key>` 或 `x-api-key`），未授权返回 `401`，目录仅包含该 Key 授权的分组。要指定默认模型，可在 `model_catalog_url` 追加 `?default_model=<分组名>`，或通过 `POST /api/v1/setting/set` 设置服务端的 `codex_default_model`；否则取授权分组字典序首项。
+
 
 ---
 

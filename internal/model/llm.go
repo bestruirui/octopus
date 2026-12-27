@@ -36,3 +36,37 @@ type AnthropicModelList struct {
 	HasMore bool             `json:"has_more"`
 	LastID  string           `json:"last_id"`
 }
+
+type CodexModelCatalog struct {
+	Models []CodexModelInfo `json:"models"`
+}
+
+type CodexModelInfo struct {
+	Slug                       string                `json:"slug"`
+	DisplayName                string                `json:"display_name"`
+	SupportedReasoningLevels   []CodexReasoningLevel `json:"supported_reasoning_levels"`
+	ShellType                  string                `json:"shell_type"`
+	Visibility                 string                `json:"visibility"`
+	SupportedInAPI             bool                  `json:"supported_in_api"`
+	Priority                   int                   `json:"priority"`
+	SupportVerbosity           bool                  `json:"support_verbosity"`
+	TruncationPolicy           CodexTruncationPolicy `json:"truncation_policy"`
+	ContextWindow              int64                 `json:"context_window"`
+	ExperimentalSupportedTools []string              `json:"experimental_supported_tools"`
+	InputModalities            []string              `json:"input_modalities"`
+	ModelMessages              CodexModelMessages    `json:"model_messages"`
+}
+
+type CodexReasoningLevel struct {
+	Effort      string `json:"effort"`
+	Description string `json:"description"`
+}
+
+type CodexTruncationPolicy struct {
+	Mode  string `json:"mode"`
+	Limit int64  `json:"limit"`
+}
+
+type CodexModelMessages struct {
+	InstructionsTemplate string `json:"instructions_template"`
+}

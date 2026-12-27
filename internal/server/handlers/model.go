@@ -51,10 +51,14 @@ func init() {
 		AddRoute(
 			router.NewRoute("/models", http.MethodGet).
 				Handle(getModelList),
+		).
+		AddRoute(
+			router.NewRoute("/codex/models", http.MethodGet).
+				Handle(getCodexModelCatalog),
 		)
 }
 
-func getModelList(c *gin.Context) {
+func listAuthorizedModels(c *gin.Context) []string {
 	models := op.GroupListModel()
 	if allowed, ok := c.Get("supported_models"); ok {
 		if names, _ := allowed.([]string); len(names) > 0 {
@@ -63,7 +67,11 @@ func getModelList(c *gin.Context) {
 			})
 		}
 	}
+	return models
+}
 
+func getModelList(c *gin.Context) {
+	models := listAuthorizedModels(c)
 	if c.GetHeader("x-api-key") != "" {
 		var anthropicModels []model.AnthropicModel
 		for _, m := range models {
