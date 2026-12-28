@@ -209,13 +209,28 @@ func updateGroup(c *gin.Context) {
 		resp.Error(c, http.StatusInternalServerError, err.Error())
 		return
 	}
-	// 选择模式变化后进程内路由不再适用, 丢弃它以免旧的冷却与亲和在切回故障转移时复活。
-	if oldGroup.Mode != group.Mode {
+	// 选择模式变化或成员被重排/更换后进程内路由不再适用, 丢弃它以免旧的冷却、探测与亲和影响新的成员顺序。
+	if oldGroup.Mode != group.Mode || groupItemsChanged(oldGroup.Items, group.Items) {
 		relay.ResetRouteState(id)
 	}
 	response := groupResponse{Group: *group, Runtime: relay.RouteStateOf(*group)}
 	publishGroupEvent(groupEvent{Name: "changed", Data: response})
 	resp.Success(c, response)
+}
+
+// groupItemsChanged 判断更新是否重排或更换了成员: 成员身份与优先级顺序变化后旧路由状态不再适用。
+func groupItemsChanged(oldItems, newItems []model.GroupItem) bool {
+	if len(oldItems) != len(newItems) {
+		return true
+	}
+	for i := range oldItems {
+		if oldItems[i].ID != newItems[i].ID ||
+			oldItems[i].ChannelGrantID != newItems[i].ChannelGrantID ||
+			oldItems[i].Priority != newItems[i].Priority {
+			return true
+		}
+	}
+	return false
 }
 
 func deleteGroup(c *gin.Context) {
