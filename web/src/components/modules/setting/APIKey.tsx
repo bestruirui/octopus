@@ -56,6 +56,21 @@ function normalizeMoneyInput(input: string): string {
     return rest.length > 0 ? `${intPart}.${rest.join('').slice(0, 6)}` : intPart;
 }
 
+const MAX_CONCURRENCY = 1000000;
+
+type MaxConcurrencyParseResult =
+    | { valid: true; value: number }
+    | { valid: false };
+
+function parseMaxConcurrency(input: string): MaxConcurrencyParseResult {
+    const trimmed = input.trim();
+    if (trimmed === '') return { valid: true, value: 0 };
+    if (!/^\d+$/.test(trimmed)) return { valid: false };
+    const value = Number(trimmed);
+    if (!Number.isSafeInteger(value) || value > MAX_CONCURRENCY) return { valid: false };
+    return { valid: true, value };
+}
+
 type APIKeyFormData = Omit<APIKey, 'id'>;
 
 interface APIKeyFormProps {
@@ -76,11 +91,16 @@ function APIKeyForm({ apiKey, isPending, submitLabel, onSubmit, onClose }: APIKe
         enabled: apiKey?.enabled ?? true,
         expire_at: apiKey?.expire_at,
         max_cost: apiKey?.max_cost,
+        max_concurrency: apiKey?.max_concurrency ?? 0,
         supported_models: apiKey?.supported_models ?? [],
     }));
     const [maxCostInput, setMaxCostInput] = useState(() =>
         apiKey?.max_cost != null ? String(apiKey.max_cost) : ''
     );
+    const [maxConcurrencyInput, setMaxConcurrencyInput] = useState(() =>
+        apiKey?.max_concurrency != null ? String(apiKey.max_concurrency) : ''
+    );
+    const [maxConcurrencyBadInput, setMaxConcurrencyBadInput] = useState(false);
     const [expireTime, setExpireTime] = useState(() => {
         if (apiKey?.expire_at) {
             const d = new Date(apiKey.expire_at * 1000);
@@ -98,6 +118,8 @@ function APIKeyForm({ apiKey, isPending, submitLabel, onSubmit, onClose }: APIKe
     const expireDate = parseExpireDate(form.expire_at);
     const neverExpire = !form.expire_at;
     const isUnlimitedCost = maxCostInput.trim() === '';
+    const parsedMaxConcurrency = parseMaxConcurrency(maxConcurrencyInput);
+    const maxConcurrencyValid = parsedMaxConcurrency.valid && !maxConcurrencyBadInput;
 
     const expireLabel = neverExpire
         ? t('apiKey.form.neverExpire')
@@ -146,10 +168,16 @@ function APIKeyForm({ apiKey, isPending, submitLabel, onSubmit, onClose }: APIKe
         updateForm({ max_cost: undefined });
     };
 
+    const handleMaxConcurrencyChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setMaxConcurrencyInput(e.target.value);
+        setMaxConcurrencyBadInput(e.target.validity.badInput);
+    };
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (!form.name.trim()) return;
-        onSubmit(form);
+        if (!parsedMaxConcurrency.valid || maxConcurrencyBadInput) return;
+        onSubmit({ ...form, max_concurrency: parsedMaxConcurrency.value });
     };
 
     return (
@@ -210,6 +238,34 @@ function APIKeyForm({ apiKey, isPending, submitLabel, onSubmit, onClose }: APIKe
                     </button>
                 </div>
             </div>
+
+            <label className="grid gap-1 text-xs text-muted-foreground">
+                {t('apiKey.form.maxConcurrency')}
+                <Input
+                    type="number"
+                    min={0}
+                    max={MAX_CONCURRENCY}
+                    step={1}
+                    inputMode="numeric"
+                    placeholder={t('apiKey.form.maxConcurrencyPlaceholder')}
+                    value={maxConcurrencyInput}
+                    onChange={handleMaxConcurrencyChange}
+                    className={cn(
+                        'h-9 text-sm rounded-xl',
+                        !maxConcurrencyValid && 'border-destructive'
+                    )}
+                    aria-invalid={!maxConcurrencyValid}
+                    disabled={isPending}
+                />
+                <div className="text-[11px] text-muted-foreground/80">
+                    {t('apiKey.form.maxConcurrencyHint')}
+                </div>
+                {!maxConcurrencyValid && (
+                    <div className="text-[11px] text-destructive">
+                        {t('apiKey.form.maxConcurrencyInvalid', { max: MAX_CONCURRENCY })}
+                    </div>
+                )}
+            </label>
 
             <div className="grid gap-1 text-xs text-muted-foreground">
                 {t('apiKey.form.expireAt')}
@@ -335,7 +391,7 @@ function APIKeyForm({ apiKey, isPending, submitLabel, onSubmit, onClose }: APIKe
                 </button>
                 <button
                     type="submit"
-                    disabled={isPending || !form.name.trim()}
+                    disabled={isPending || !form.name.trim() || !maxConcurrencyValid}
                     className="flex-1 h-9 flex items-center justify-center gap-1.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium transition-all hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50"
                 >
                     {isPending ? <Loader className="size-4 animate-spin" /> : <Check className="size-4" />}
@@ -491,7 +547,17 @@ function APIKeyKeyItem({
             transition={{ type: 'spring', stiffness: 500, damping: 30 }}
             className="group relative flex items-center justify-between gap-3 p-3 rounded-xl bg-muted/50 overflow-hidden origin-top"
         >
-            <span className="text-sm font-medium truncate">{apiKey.name}</span>
+            <div className="flex min-w-0 items-center gap-1.5">
+                <span className="text-sm font-medium truncate">{apiKey.name}</span>
+                {apiKey.max_concurrency != null && apiKey.max_concurrency > 0 && (
+                    <Badge
+                        variant="outline"
+                        className="shrink-0 px-1.5 py-0 text-[10px] font-normal tabular-nums"
+                    >
+                        {t('apiKey.maxConcurrency', { count: apiKey.max_concurrency })}
+                    </Badge>
+                )}
+            </div>
 
             <div className="flex items-center gap-1.5">
                 <motion.button

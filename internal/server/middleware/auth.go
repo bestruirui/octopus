@@ -68,7 +68,8 @@ func APIKeyAuth() gin.HandlerFunc {
 			return
 		}
 		c.Set("supported_models", apiKeyObj.SupportedModels)
-		c.Set("api_key_id", apiKeyObj.ID)
+		c.Set(contextKeyAPIKeyID, apiKeyObj.ID)
+		c.Set(contextKeyAPIKeyMaxConcurrency, apiKeyObj.MaxConcurrency)
 		c.Next()
 	}
 }
