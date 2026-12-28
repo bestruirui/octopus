@@ -72,17 +72,34 @@ func listAPIKey(c *gin.Context) {
 	resp.Success(c, apiKeys)
 }
 
+// apiKeyUpdateRequest 在更新请求中区分 max_concurrency 未提交与显式提交 0:
+// 字段缺省时沿用已有上限, 显式提交 0 表示清除限制。
+type apiKeyUpdateRequest struct {
+	model.APIKey
+	MaxConcurrency *int `json:"max_concurrency" binding:"omitempty,gte=0,lte=1000000"`
+}
+
 func updateAPIKey(c *gin.Context) {
-	var req model.APIKey
+	var req apiKeyUpdateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		resp.Error(c, http.StatusBadRequest, resp.ErrInvalidJSON)
 		return
 	}
-	if err := op.APIKeyUpdate(&req, c.Request.Context()); err != nil {
+	if req.MaxConcurrency == nil {
+		existing, err := op.APIKeyGet(req.ID, c.Request.Context())
+		if err != nil {
+			resp.Error(c, http.StatusInternalServerError, err.Error())
+			return
+		}
+		req.APIKey.MaxConcurrency = existing.MaxConcurrency
+	} else {
+		req.APIKey.MaxConcurrency = *req.MaxConcurrency
+	}
+	if err := op.APIKeyUpdate(&req.APIKey, c.Request.Context()); err != nil {
 		resp.Error(c, http.StatusInternalServerError, err.Error())
 		return
 	}
-	resp.Success(c, req)
+	resp.Success(c, req.APIKey)
 }
 
 func deleteAPIKey(c *gin.Context) {
